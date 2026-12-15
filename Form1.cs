@@ -6,5 +6,10 @@ namespace AI_Powered_StockFlow
         {
             InitializeComponent();
         }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }
