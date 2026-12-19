@@ -10,6 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Remove="MainForm.Layout.resx" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="appsettings.json" />
   </ItemGroup>
 
@@ -23,6 +27,10 @@
     <Folder Include="Controls\" />
     <Folder Include="Documentation\" />
     <Folder Include="Resources\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="MainForm.Layout.resx" />
   </ItemGroup>
 
   <ItemGroup>

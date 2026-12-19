@@ -30,13 +30,16 @@
         {
             SuspendLayout();
             // 
-            // Form1
+            // MainForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
-            Name = "Form1";
-            Text = "Form1";
+            BackColor = Color.WhiteSmoke;
+            ClientSize = new Size(1182, 753);
+            MinimumSize = new Size(1000, 650);
+            Name = "MainForm";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "StockFlow - Stok ve Satış Yönetimi";
             Load += Form1_Load;
             ResumeLayout(false);
         }

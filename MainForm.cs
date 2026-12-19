@@ -14,6 +14,7 @@ namespace AI_Powered_StockFlow
         public MainForm()
         {
             InitializeComponent();
+            InitializeMainLayout();
         }
 
         private void Form1_Load(object sender, EventArgs e)
