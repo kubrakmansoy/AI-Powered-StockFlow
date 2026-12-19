@@ -9,4 +9,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Folder Include="Controls\" />
+    <Folder Include="DatabaseScripts\" />
+    <Folder Include="Documentation\" />
+    <Folder Include="Resources\" />
+  </ItemGroup>
+
 </Project>

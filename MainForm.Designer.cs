@@ -1,6 +1,6 @@
 ﻿namespace AI_Powered_StockFlow
 {
-    partial class Form1
+    partial class MainForm
     {
         /// <summary>
         ///  Required designer variable.
