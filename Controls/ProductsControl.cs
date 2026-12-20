@@ -46,7 +46,8 @@ namespace AI_Powered_StockFlow.Controls
 
         private Label lblCategoryFilter = null!;
         private ComboBox cmbCategoryFilter = null!;
-
+        private Button btnClearFilters = null!;
+        private bool isLoadingFilters = true;
 
 
 
@@ -261,7 +262,7 @@ namespace AI_Powered_StockFlow.Controls
             {
                 Name = "productFiltersLayout",
                 Dock = DockStyle.Fill,
-                ColumnCount = 2,
+                ColumnCount = 3,
                 RowCount = 2,
                 Margin = new Padding(0, 0, 0, 12),
                 Padding = new Padding(0)
@@ -297,6 +298,39 @@ namespace AI_Powered_StockFlow.Controls
             cmbCategoryFilter.Dock = DockStyle.Fill;
             cmbCategoryFilter.Margin = new Padding(0);
 
+
+            // Üçüncü sütun: filtre temizleme butonu.
+            filtersLayout.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Absolute, 160F)
+            );
+
+            cmbCategoryFilter.Margin = new Padding(0, 0, 12, 0);
+
+            btnClearFilters = new Button
+            {
+                Name = "btnClearFilters",
+                Text = "Filtreleri Temizle",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(248, 226, 233),
+                ForeColor = Color.FromArgb(65, 45, 55),
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                TabIndex = 14,
+                UseVisualStyleBackColor = false
+            };
+
+            btnClearFilters.FlatAppearance.BorderSize = 0;
+
+            btnClearFilters.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(239, 200, 215);
+
+            btnClearFilters.Click += BtnClearFilters_Click;
+
+            dgvProducts.TabIndex = 15;
+
+            filtersLayout.Controls.Add(btnClearFilters, 2, 1);
             filtersLayout.Controls.Add(lblSearch, 0, 0);
             filtersLayout.Controls.Add(lblCategoryFilter, 1, 0);
             filtersLayout.Controls.Add(txtSearch, 0, 1);
@@ -517,7 +551,20 @@ namespace AI_Powered_StockFlow.Controls
             {
                 ProductRepository repository = new ProductRepository();
 
-                dgvProducts.DataSource = repository.GetAll();
+                int? categoryId = null;
+
+                if (cmbCategoryFilter.SelectedItem is Category category &&
+                    category.CategoryID > 0)
+                {
+                    categoryId = category.CategoryID;
+                }
+
+                dgvProducts.DataSource = repository.Search(
+                    txtSearch.Text.Trim(),
+                    categoryId
+                );
+
+                ClearProductForm();
 
                 dgvProducts.ClearSelection();
                 dgvProducts.CurrentCell = null;
@@ -826,6 +873,113 @@ namespace AI_Powered_StockFlow.Controls
             chkIsActive.Checked = true;
 
             txtProductName.Focus();
+        }
+
+
+
+        private void TxtSearch_TextChanged(
+    object? sender,
+    System.EventArgs e)
+        {
+            try
+            {
+                if (isLoadingFilters)
+                {
+                    return;
+                }
+
+                LoadProducts();
+            }
+            catch (System.Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+
+                MessageBox.Show(
+                    "Ürün araması tamamlanamadı.\n\n" +
+                    "Veritabanı bağlantısını kontrol edip tekrar deneyin.",
+                    "StockFlow - Ürün Arama",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+        private void CmbCategoryFilter_SelectedIndexChanged(
+    object? sender,
+    System.EventArgs e)
+        {
+            if (isLoadingFilters)
+            {
+                return;
+            }
+
+            LoadProducts();
+        }
+
+        private void BtnClearFilters_Click(
+            object? sender,
+            System.EventArgs e)
+        {
+            isLoadingFilters = true;
+
+            try
+            {
+                txtSearch.Clear();
+
+                cmbCategoryFilter.SelectedIndex =
+                    cmbCategoryFilter.Items.Count > 0 ? 0 : -1;
+            }
+            finally
+            {
+                isLoadingFilters = false;
+            }
+
+            LoadProducts();
+            txtSearch.Focus();
+        }
+        private void DgvProducts_DataBindingComplete(
+    object? sender,
+    DataGridViewBindingCompleteEventArgs e)
+        {
+            foreach (DataGridViewRow row in dgvProducts.Rows)
+            {
+                if (row.DataBoundItem is not Product product)
+                {
+                    continue;
+                }
+
+                if (!product.IsActive)
+                {
+                    // Pasif ürünler: gri arka plan ve gri yazı.
+                    row.DefaultCellStyle.BackColor =
+                        Color.FromArgb(238, 238, 238);
+
+                    row.DefaultCellStyle.ForeColor =
+                        Color.FromArgb(110, 110, 110);
+
+                    row.DefaultCellStyle.SelectionBackColor =
+                        Color.FromArgb(210, 210, 210);
+
+                    row.DefaultCellStyle.SelectionForeColor =
+                        Color.FromArgb(65, 65, 65);
+                }
+                else
+                {
+                    // Aktif ürünler: mevcut pembe-beyaz görünüm.
+                    row.DefaultCellStyle.BackColor =
+                        row.Index % 2 == 0
+                            ? Color.White
+                            : Color.FromArgb(255, 247, 250);
+
+                    row.DefaultCellStyle.ForeColor =
+                        Color.FromArgb(65, 45, 55);
+
+                    row.DefaultCellStyle.SelectionBackColor =
+                        Color.FromArgb(239, 200, 215);
+
+                    row.DefaultCellStyle.SelectionForeColor =
+                        Color.FromArgb(65, 45, 55);
+                }
+            }
         }
 
         public ProductsControl()
@@ -1189,9 +1343,16 @@ namespace AI_Powered_StockFlow.Controls
 
             Controls.Add(lblSearch);
             Controls.Add(txtSearch);
+            txtSearch.TextChanged += TxtSearch_TextChanged;
+
+
             Controls.Add(lblCategoryFilter);
             Controls.Add(cmbCategoryFilter);
+            cmbCategoryFilter.SelectedIndexChanged +=
+    CmbCategoryFilter_SelectedIndexChanged;
             Controls.Add(dgvProducts);
+            dgvProducts.DataBindingComplete +=
+    DgvProducts_DataBindingComplete;
 
             Controls.Add(lblTitle);
             btnAdd.Click += BtnAdd_Click;
@@ -1212,6 +1373,7 @@ namespace AI_Powered_StockFlow.Controls
             LoadCategories();
             LoadProducts();
             ClearProductForm();
+            isLoadingFilters = false;
 
 
         }
