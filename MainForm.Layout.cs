@@ -338,7 +338,7 @@ namespace AI_Powered_StockFlow
 
                 dashboard.Controls.Add(dashboardTitle);
 
-                ShowContent(dashboard, "Dashboard");
+                ShowContent(new AI_Powered_StockFlow.Controls.DashboardControl(), "Dashboard");
             };
 
             ResumeLayout(true);
