@@ -315,7 +315,7 @@ namespace AI_Powered_StockFlow
 
                 products.Controls.Add(productsTitle);
 
-                ShowContent(products, "Products");
+                ShowContent(new AI_Powered_StockFlow.Controls.ProductsControl(), "Products");
             };
 
             btnDashboard.Click += (sender, e) =>
