@@ -291,7 +291,7 @@ namespace AI_Powered_StockFlow
 
                 categories.Controls.Add(categoriesTitle);
 
-                ShowContent(categories, "Categories");
+                ShowContent(new AI_Powered_StockFlow.Controls.CategoriesControl(), "Categories");
             };
 
 
