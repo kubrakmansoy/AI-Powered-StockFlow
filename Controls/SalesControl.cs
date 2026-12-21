@@ -5,7 +5,7 @@ using AI_Powered_StockFlow.Models;
 using AI_Powered_StockFlow.Repositories;
 
 using System.ComponentModel;
-
+using AI_Powered_StockFlow.Services;
 
 
 
@@ -729,6 +729,119 @@ namespace AI_Powered_StockFlow.Controls
             numQuantity.Value = 1;
         }
 
+        private void BtnCompleteSale_Click(
+    object? sender,
+    System.EventArgs e)
+        {
+            if (cartItems.Count == 0)
+            {
+                MessageBox.Show(
+                    "Sepet boş. Satış yapabilmek için sepete ürün ekleyin.",
+                    "Boş Sepet",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
+            // Sepette düzenlenmekte olan miktarı doğrula ve uygula.
+            if (!dgvCart.EndEdit())
+            {
+                return;
+            }
+
+            try
+            {
+                ProductRepository repository = new ProductRepository();
+
+                foreach (CartItem item in cartItems)
+                {
+                    Product? product =
+                        repository.GetById(item.ProductID);
+
+                    // 306 - Ürün hâlâ mevcut ve aktif mi?
+                    if (product == null || !product.IsActive)
+                    {
+                        MessageBox.Show(
+                            $"\"{item.ProductName}\" ürünü artık mevcut " +
+                            "değil veya pasifleştirilmiş.\n\n" +
+                            "Bu ürünü sepetten kaldırın.",
+                            "Satışa Devam Edilemiyor",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+
+                        LoadAvailableProducts();
+                        return;
+                    }
+
+                    // Miktarı kod tarafında da doğrula.
+                    if (item.Quantity <= 0)
+                    {
+                        MessageBox.Show(
+                            $"\"{product.ProductName}\" için miktar " +
+                            "sıfırdan büyük olmalıdır.",
+                            "Geçersiz Miktar",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+
+                        return;
+                    }
+
+                    // 307 - Güncel stok yeterli mi?
+                    if (item.Quantity > product.StockQuantity)
+                    {
+                        MessageBox.Show(
+                            $"\"{product.ProductName}\" için " +
+                            "yeterli stok yok.\n\n" +
+                            $"Sepetteki miktar: {item.Quantity}\n" +
+                            $"Güncel stok: {product.StockQuantity}\n\n" +
+                            "Sepetteki miktarı azaltın veya ürünü kaldırın.",
+                            "Yetersiz Stok",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+
+                        LoadAvailableProducts();
+                        return;
+                    }
+                }
+
+                SalesService service = new SalesService();
+
+                int saleId = service.CompleteSale(cartItems);
+
+                // Commit başarılı olduktan sonra sepeti temizle.
+                cartItems.Clear();
+                UpdateCartTotal();
+
+                numQuantity.Value = 1;
+                LoadAvailableProducts();
+
+                MessageBox.Show(
+                    "Satış başarıyla tamamlandı.\n\n" +
+                    $"Satış No: {saleId}",
+                    "StockFlow - Satış Başarılı",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+            }
+            catch (System.Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+
+                MessageBox.Show(
+                                        "Satış tamamlanamadı.\n\n" +
+                    "Veritabanı bağlantısını, ürünlerin aktiflik " +
+                    "durumunu ve stoklarını kontrol edip tekrar deneyin.",
+                    "StockFlow - Satış",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
 
 
 
@@ -1139,6 +1252,7 @@ namespace AI_Powered_StockFlow.Controls
             Controls.Add(lblTotalTitle);
             Controls.Add(lblTotalAmount);
             Controls.Add(btnCompleteSale);
+            btnCompleteSale.Click += BtnCompleteSale_Click;
             Controls.Add(lblTitle);
             InitializeSalesLayout();
             LoadAvailableProducts();
