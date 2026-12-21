@@ -268,7 +268,7 @@ namespace AI_Powered_StockFlow
 
                 sales.Controls.Add(salesTitle);
 
-                ShowContent(sales, "Sales");
+                ShowContent(new AI_Powered_StockFlow.Controls.SalesControl(), "Sales");
             };
 
             btnCategories.Click += (sender, e) =>
