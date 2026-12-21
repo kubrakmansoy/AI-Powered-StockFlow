@@ -23,7 +23,13 @@ namespace AI_Powered_StockFlow.Controls
         private Label lblAnalysisStatus = null!;
 
         private CancellationTokenSource? analysisCancellation;
+        private Button btnCancelAnalysis = null!;
+        private bool cancellationRequestedByUser;
 
+
+
+        private string? cachedAnalysisSignature;
+        private StockAnalysisResult? cachedAnalysisResult;
 
 
 
@@ -134,6 +140,8 @@ namespace AI_Powered_StockFlow.Controls
             CancellationTokenSource? cancellation = null;
 
             btnAnalyze.Enabled = false;
+            cancellationRequestedByUser = false;
+            btnCancelAnalysis.Enabled = true;
             lblAnalysisStatus.Text = "Analiz yapılıyor…";
             txtAnalysisResult.Clear();
 
@@ -143,6 +151,12 @@ namespace AI_Powered_StockFlow.Controls
                     new AIStockAssistantService();
 
                 var settings = service.ReadSettings();
+                string? currentSignature = null;
+                bool reusedResult = false;
+
+                string? previousSignature = cachedAnalysisSignature;
+                StockAnalysisResult? previousResult =
+                    cachedAnalysisResult;
 
                 cancellation = new CancellationTokenSource();
                 analysisCancellation = cancellation;
@@ -170,6 +184,33 @@ namespace AI_Powered_StockFlow.Controls
                             );
                         }
 
+
+
+
+
+                        // Sonucu etkileyen verilerin karşılaştırma metni.
+                        currentSignature =
+                            System.Text.Json.JsonSerializer.Serialize(
+                                new
+                                {
+                                    RulesVersion = 1,
+                                    StartDate = data.StartDate.Date,
+                                    EndDate = data.EndDate.Date,
+                                    TargetStockDays = settings.TargetDays,
+                                    Products = data.Products
+                                }
+                            );
+
+                        if (previousResult != null &&
+                            currentSignature == previousSignature)
+                        {
+                            token.ThrowIfCancellationRequested();
+
+                            reusedResult = true;
+                            return previousResult;
+                        }
+
+
                         return service.Analyze(
                             data,
                             settings.TargetDays,
@@ -184,24 +225,50 @@ namespace AI_Powered_StockFlow.Controls
                 }
 
                 txtAnalysisResult.Text = FormatAnalysisResult(result);
+                // Yalnızca başarıyla tamamlanan sonucu sakla.
+                cachedAnalysisSignature = currentSignature;
+                cachedAnalysisResult = result;
+
+                btnAnalyze.Text = "Analizi Yenile";
 
                 lblAnalysisStatus.Text =
-                    result.Recommendations.Count == 0
-                        ? "Analiz tamamlandı. Aktif ürün bulunamadı."
-                        : $"Analiz tamamlandı. " +
-                          $"{result.Recommendations.Count} ürün değerlendirildi.";
+    reusedResult
+        ? "Veriler değişmedi. Önceki analiz sonucu gösteriliyor."
+        : result.Recommendations.Count == 0
+            ? "Analiz tamamlandı. Aktif ürün bulunamadı."
+            : $"Analiz tamamlandı. " +
+              $"{result.Recommendations.Count} ürün değerlendirildi.";
             }
             catch (OperationCanceledException)
             {
                 if (!IsDisposed && !Disposing)
                 {
                     lblAnalysisStatus.Text =
-                        "Analiz iptal edildi veya süre sınırı aşıldı.";
+    cancellationRequestedByUser
+        ? "Analiz kullanıcı tarafından iptal edildi."
+        : "Analiz süre sınırını aştığı için durduruldu.";
 
                     txtAnalysisResult.Text =
                         "Analiz tamamlanmadığı için sonuç gösterilmiyor.";
                 }
             }
+
+            catch (Microsoft.Data.SqlClient.SqlException ex)
+    when (ex.Number == -2)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+
+                if (!IsDisposed && !Disposing)
+                {
+                    lblAnalysisStatus.Text =
+                        "Veritabanı sorgusu süre sınırını aştı.";
+
+                    txtAnalysisResult.Text =
+                        "Analiz tamamlanmadı. Veritabanının " +
+                        "erişilebilir olduğunu kontrol edip tekrar deneyin.";
+                }
+            }
+
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine(ex);
@@ -215,6 +282,24 @@ namespace AI_Powered_StockFlow.Controls
 
                     string message = ex switch
                     {
+
+                        OverflowException =>
+    "Analizdeki sayısal değerlerden biri " +
+    "desteklenen sınırı aşıyor. Analiz " +
+    "tamamlanmadı. Verileri kontrol edin.",
+
+                        FormatException =>
+                            "Yapılandırmadaki sayısal ayarlardan biri " +
+                            "geçersiz veya desteklenen sınırın dışında. " +
+                            "StockAssistant ayarlarını kontrol edin.",
+
+                        Microsoft.Data.SqlClient.SqlException sql
+                            when sql.Number == 8115 =>
+                            "Satış toplamı veya miktar hesabı " +
+                            "veritabanının sayısal sınırını aşıyor. " +
+                            "Analiz tamamlanmadı. Verileri kontrol edin.",
+
+
                         System.Text.Json.JsonException =>
                             "appsettings.json dosyasının biçimi hatalı.",
 
@@ -249,6 +334,7 @@ namespace AI_Powered_StockFlow.Controls
                 if (!IsDisposed && !Disposing)
                 {
                     btnAnalyze.Enabled = true;
+                    btnCancelAnalysis.Enabled = false;
                 }
             }
         }
@@ -366,6 +452,43 @@ namespace AI_Powered_StockFlow.Controls
                 Color.FromArgb(228, 177, 197);
 
             pnlAnalysisActions.Controls.Add(btnAnalyze);
+            btnCancelAnalysis = new Button
+            {
+                Name = "btnCancelAnalysis",
+                Text = "İptal Et",
+                Location = new Point(200, 4),
+                Size = new Size(140, 40),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(248, 226, 233),
+                ForeColor = Color.FromArgb(160, 55, 75),
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Enabled = false,
+                TabIndex = 2,
+                UseVisualStyleBackColor = false
+            };
+
+            btnCancelAnalysis.FlatAppearance.BorderSize = 0;
+
+            btnCancelAnalysis.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(239, 200, 215);
+
+            btnCancelAnalysis.Click += (sender, e) =>
+            {
+                if (analysisCancellation == null)
+                {
+                    return;
+                }
+
+                cancellationRequestedByUser = true;
+
+                btnCancelAnalysis.Enabled = false;
+                lblAnalysisStatus.Text = "İptal ediliyor…";
+
+                analysisCancellation.Cancel();
+            };
+
+            pnlAnalysisActions.Controls.Add(btnCancelAnalysis);
 
             txtAnalysisResult = new RichTextBox
             {

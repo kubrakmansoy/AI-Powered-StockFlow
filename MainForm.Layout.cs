@@ -93,7 +93,7 @@ namespace AI_Powered_StockFlow
             );
 
             btnAIStockAssistant = CreateNavigationButton(
-                "btnAIStockAssistant", "AI Stock Assistant", 5
+                "btnAIStockAssistant", "Yerel Stok Asistanı", 5
             );
 
             navigationButtons.Controls.AddRange(new Control[]

@@ -513,11 +513,13 @@ namespace AI_Powered_StockFlow.Services
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            int maxProducts = ReadSettings().MaxProducts;
+
             using SqlConnection connection =
                 DatabaseConnection.OpenConnection();
 
             const string query = """
-                SELECT
+                SELECT TOP (@FetchLimit)
                     p.ProductID,
                     p.CategoryID,
                     p.ProductName,
@@ -536,6 +538,12 @@ namespace AI_Powered_StockFlow.Services
                 new SqlCommand(query, connection);
 
             command.CommandTimeout = 30;
+
+            // Bir fazla kayıt, sınırın aşıldığını anlamamızı sağlar.
+            command.Parameters.Add(
+                "@FetchLimit",
+                SqlDbType.Int
+            ).Value = maxProducts + 1;
 
             // İptal istenirse devam eden SQL komutunu iptal etmeyi dene.
             using CancellationTokenRegistration registration =
@@ -567,6 +575,23 @@ namespace AI_Powered_StockFlow.Services
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
+
+
+
+
+
+
+
+                if (products.Count > maxProducts)
+                {
+                    throw new InvalidOperationException(
+                        "Aktif ürün sayısı analiz sınırını aşıyor.\n\n" +
+                        $"Ayarlanan sınır: {maxProducts}\n" +
+                        $"Bulunan aktif ürün: en az {maxProducts + 1}\n\n" +
+                        "Analiz oluşturulmadı. MaxProducts ayarını " +
+                        "kontrol edip tekrar deneyin."
+                    );
+                }
 
                 return products;
             }
