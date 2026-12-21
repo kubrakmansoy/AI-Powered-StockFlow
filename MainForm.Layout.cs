@@ -175,7 +175,7 @@ namespace AI_Powered_StockFlow
 
                 reports.Controls.Add(reportsTitle);
 
-                ShowContent(reports, "Reports");
+                ShowContent(new AI_Powered_StockFlow.Controls.ReportsControl(), "Reports");
             };
 
             btnAIStockAssistant.Click += (sender, e) =>
@@ -222,7 +222,7 @@ namespace AI_Powered_StockFlow
 
                 reports.Controls.Add(reportsTitle);
 
-                ShowContent(reports, "Reports");
+                
             };
 
             btnAIStockAssistant.Click += (sender, e) =>
