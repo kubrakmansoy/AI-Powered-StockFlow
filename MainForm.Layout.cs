@@ -198,7 +198,7 @@ namespace AI_Powered_StockFlow
 
                 aiStockAssistant.Controls.Add(aiTitle);
 
-                ShowContent(aiStockAssistant, "AI Stock Assistant");
+                ShowContent(new AI_Powered_StockFlow.Controls.AIStockAssistantControl(), "Yerel Stok Asistanı");
             };
 
 
@@ -245,7 +245,7 @@ namespace AI_Powered_StockFlow
 
                 aiStockAssistant.Controls.Add(aiTitle);
 
-                ShowContent(aiStockAssistant, "AI Stock Assistant");
+                ShowContent(new AI_Powered_StockFlow.Controls.AIStockAssistantControl(), "Yerel Stok Asistanı");
             };
 
             btnSales.Click += (sender, e) =>
