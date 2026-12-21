@@ -46,6 +46,30 @@ namespace AI_Powered_StockFlow.Controls
         private Label lblTotalTitle = null!;
         private Label lblTotalAmount = null!;
         private Button btnCompleteSale = null!;
+
+        private Label lblSalesHistory = null!;
+        private DataGridView dgvSalesHistory = null!;
+
+        private Button btnRefreshSalesHistory = null!;
+        private int selectedSaleId = 0;
+        private Label lblSaleDetails = null!;
+        private DataGridView dgvSaleDetails = null!;
+
+
+
+
+
+
+
+
+
+
+
+
+        private List<SaleDetail> selectedSaleDetails =
+    new List<SaleDetail>();
+
+
         private readonly BindingList<CartItem> cartItems =
     new BindingList<CartItem>();
 
@@ -321,6 +345,379 @@ namespace AI_Powered_StockFlow.Controls
             };
 
             Controls.Add(viewport);
+            TabControl salesTabs = new TabControl
+            {
+                Name = "salesTabs",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0)
+            };
+
+            TabPage newSaleTab = new TabPage
+            {
+                Name = "newSaleTab",
+                Text = "Yeni Satış",
+                BackColor = Color.White,
+                Padding = new Padding(8)
+            };
+
+            TabPage salesHistoryTab = new TabPage
+            {
+                Name = "salesHistoryTab",
+                Text = "Satış Geçmişi",
+                BackColor = Color.White,
+                Padding = new Padding(12)
+            };
+
+            // Mevcut satış ekranını ilk sekmeye taşı.
+            newSaleTab.Controls.Add(viewport);
+
+            TableLayoutPanel historyLayout = new TableLayoutPanel
+            {
+                Name = "salesHistoryLayout",
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 4,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+
+            historyLayout.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 100F)
+            );
+
+            historyLayout.RowStyles.Add(
+    new RowStyle(SizeType.Absolute, 48F)
+);
+
+            historyLayout.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 50F)
+            );
+
+            historyLayout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 36F)
+            );
+
+            historyLayout.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 50F)
+            );
+
+            lblSalesHistory = new Label
+            {
+                Name = "lblSalesHistory",
+                Text = "Satış Geçmişi",
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(65, 45, 55),
+                Margin = new Padding(0)
+            };
+
+            dgvSalesHistory = new DataGridView
+            {
+                Name = "dgvSalesHistory",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                AutoGenerateColumns = false,
+                AutoSizeColumnsMode =
+                    DataGridViewAutoSizeColumnsMode.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                MultiSelect = false,
+                SelectionMode =
+                    DataGridViewSelectionMode.FullRowSelect,
+                RowHeadersVisible = false,
+                TabIndex = 0
+            };
+
+
+
+
+
+            dgvSalesHistory.Columns.AddRange(
+    new DataGridViewColumn[]
+    {
+                    new DataGridViewTextBoxColumn
+                    {
+                        Name = "colHistorySaleID",
+                        HeaderText = "Satış No",
+                        DataPropertyName = "SaleID",
+                        MinimumWidth = 90,
+                        FillWeight = 20
+                    },
+
+                    new DataGridViewTextBoxColumn
+                    {
+                        Name = "colHistorySaleDate",
+                        HeaderText = "Satış Tarihi",
+                        DataPropertyName = "SaleDate",
+                        MinimumWidth = 180,
+                        FillWeight = 40
+                    },
+
+                    new DataGridViewTextBoxColumn
+                    {
+                        Name = "colHistoryTotalAmount",
+                        HeaderText = "Toplam Tutar",
+                        DataPropertyName = "TotalAmount",
+                        MinimumWidth = 120,
+                        FillWeight = 40
+                    }
+    }
+);
+            // 329 - Satış tarihi: gün.ay.yıl saat:dakika
+            dgvSalesHistory.Columns["colHistorySaleDate"]
+                .DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
+
+            // 330 - Satış toplamı: Türk lirası biçimi
+            dgvSalesHistory.Columns["colHistoryTotalAmount"]
+                .DefaultCellStyle.Format = "C2";
+
+            dgvSalesHistory.Columns["colHistoryTotalAmount"]
+                .DefaultCellStyle.FormatProvider =
+                    System.Globalization.CultureInfo.GetCultureInfo(
+                        "tr-TR"
+                    );
+
+            dgvSalesHistory.Columns["colHistoryTotalAmount"]
+                .DefaultCellStyle.Alignment =
+                    DataGridViewContentAlignment.MiddleRight;
+            dgvSalesHistory.EnableHeadersVisualStyles = false;
+
+            dgvSalesHistory.ColumnHeadersDefaultCellStyle =
+                new DataGridViewCellStyle
+                {
+                    BackColor = Color.FromArgb(248, 226, 233),
+                    ForeColor = Color.FromArgb(65, 45, 55),
+                    Font = new Font("Segoe UI", 10F, FontStyle.Bold)
+                };
+
+            dgvSalesHistory.ColumnHeadersHeight = 40;
+
+            dgvSalesHistory.ColumnHeadersHeightSizeMode =
+                DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+
+            dgvSalesHistory.DefaultCellStyle.SelectionBackColor =
+                Color.FromArgb(239, 200, 215);
+
+            dgvSalesHistory.DefaultCellStyle.SelectionForeColor =
+                Color.FromArgb(65, 45, 55);
+
+            dgvSalesHistory.AlternatingRowsDefaultCellStyle.BackColor =
+                Color.FromArgb(255, 247, 250);
+
+            dgvSalesHistory.RowTemplate.Height = 32;
+            dgvSalesHistory.SelectionChanged +=
+    DgvSalesHistory_SelectionChanged;
+            lblSaleDetails = new Label
+            {
+                Name = "lblSaleDetails",
+                Text = "Seçilen Satışın Detayları",
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(65, 45, 55),
+                Margin = new Padding(0)
+            };
+
+            dgvSaleDetails = new DataGridView
+            {
+                Name = "dgvSaleDetails",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                AutoGenerateColumns = false,
+                AutoSizeColumnsMode =
+                    DataGridViewAutoSizeColumnsMode.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                MultiSelect = false,
+                SelectionMode =
+                    DataGridViewSelectionMode.FullRowSelect,
+                RowHeadersVisible = false,
+                TabIndex = 1
+            };
+
+            dgvSaleDetails.Columns.AddRange(
+                new DataGridViewColumn[]
+                {
+                    new DataGridViewTextBoxColumn
+                    {
+                        Name = "colDetailProductName",
+                        HeaderText = "Ürün Adı",
+                        DataPropertyName = "ProductName",
+                        MinimumWidth = 180,
+                        FillWeight = 70
+                    },
+
+                    new DataGridViewTextBoxColumn
+                    {
+                        Name = "colDetailQuantity",
+                        HeaderText = "Satılan Miktar",
+                        DataPropertyName = "Quantity",
+                        MinimumWidth = 120,
+                        FillWeight = 30,
+                        DefaultCellStyle = new DataGridViewCellStyle
+                        {
+                            Alignment =
+                                DataGridViewContentAlignment.MiddleRight
+                        }
+                    }
+                }
+            );
+
+
+
+
+
+
+            // 336 - Satış anındaki birim fiyat.
+            dgvSaleDetails.Columns.Add(
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "colDetailUnitPrice",
+                    HeaderText = "Birim Fiyat",
+                    DataPropertyName = "UnitPrice",
+                    MinimumWidth = 120,
+                    FillWeight = 25,
+                    DefaultCellStyle = new DataGridViewCellStyle
+                    {
+                        Format = "C2",
+                        FormatProvider =
+                            System.Globalization.CultureInfo
+                                .GetCultureInfo("tr-TR"),
+                        Alignment =
+                            DataGridViewContentAlignment.MiddleRight
+                    }
+                }
+            );
+
+            // 337 - Miktar × birim fiyat.
+            dgvSaleDetails.Columns.Add(
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "colDetailLineTotal",
+                    HeaderText = "Satır Toplamı",
+                    DataPropertyName = "LineTotal",
+                    MinimumWidth = 140,
+                    FillWeight = 30,
+                    DefaultCellStyle = new DataGridViewCellStyle
+                    {
+                        Format = "C2",
+                        FormatProvider =
+                            System.Globalization.CultureInfo
+                                .GetCultureInfo("tr-TR"),
+                        Alignment =
+                            DataGridViewContentAlignment.MiddleRight
+                    }
+                }
+            );
+
+            // Dört sütunun genişlik oranları.
+            dgvSaleDetails.Columns["colDetailProductName"]
+                .FillWeight = 50;
+
+            dgvSaleDetails.Columns["colDetailQuantity"]
+                .FillWeight = 20;
+            dgvSaleDetails.EnableHeadersVisualStyles = false;
+
+            dgvSaleDetails.ColumnHeadersDefaultCellStyle =
+                new DataGridViewCellStyle
+                {
+                    BackColor = Color.FromArgb(248, 226, 233),
+                    ForeColor = Color.FromArgb(65, 45, 55),
+                    Font = new Font("Segoe UI", 10F, FontStyle.Bold)
+                };
+
+            dgvSaleDetails.ColumnHeadersHeight = 36;
+
+            dgvSaleDetails.ColumnHeadersHeightSizeMode =
+                DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+
+            dgvSaleDetails.DefaultCellStyle.SelectionBackColor =
+                Color.FromArgb(239, 200, 215);
+
+            dgvSaleDetails.DefaultCellStyle.SelectionForeColor =
+                Color.FromArgb(65, 45, 55);
+
+            dgvSaleDetails.RowTemplate.Height = 32;
+            dgvSaleDetails.DataSource = selectedSaleDetails;
+
+            historyLayout.Controls.Add(lblSaleDetails, 0, 2);
+            historyLayout.Controls.Add(dgvSaleDetails, 0, 3);
+            TableLayoutPanel historyHeader = new TableLayoutPanel
+            {
+                Name = "historyHeader",
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+
+            historyHeader.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 100F)
+            );
+
+            historyHeader.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Absolute, 140F)
+            );
+
+            historyHeader.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100F)
+            );
+
+            btnRefreshSalesHistory = new Button
+            {
+                Name = "btnRefreshSalesHistory",
+                Text = "Yenile",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(8, 4, 0, 4),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(248, 226, 233),
+                ForeColor = Color.FromArgb(65, 45, 55),
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                UseVisualStyleBackColor = false
+            };
+
+            btnRefreshSalesHistory.FlatAppearance.BorderSize = 0;
+
+            btnRefreshSalesHistory.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(239, 200, 215);
+
+            btnRefreshSalesHistory.Click += (sender, e) =>
+            {
+                LoadSalesHistory();
+            };
+
+            historyHeader.Controls.Add(lblSalesHistory, 0, 0);
+            historyHeader.Controls.Add(btnRefreshSalesHistory, 1, 0);
+
+            historyLayout.Controls.Add(historyHeader, 0, 0);
+            historyLayout.Controls.Add(dgvSalesHistory, 0, 1);
+
+            salesHistoryTab.Controls.Add(historyLayout);
+
+            salesTabs.TabPages.Add(newSaleTab);
+            salesTabs.TabPages.Add(salesHistoryTab);
+
+            Controls.Add(salesTabs);
+            salesTabs.SelectedIndexChanged += (sender, e) =>
+            {
+                if (salesTabs.SelectedTab == salesHistoryTab)
+                {
+                    LoadSalesHistory();
+                }
+            };
 
             salesLayout.Height = System.Math.Max(
                 640,
@@ -828,6 +1225,17 @@ namespace AI_Powered_StockFlow.Controls
                     MessageBoxIcon.Information
                 );
             }
+            catch (System.InvalidOperationException ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+
+                MessageBox.Show(
+                    "Satış tamamlanamadı.\n\n" + ex.Message,
+                    "StockFlow - Satış Kontrolü",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+            }
             catch (System.Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine(ex);
@@ -844,7 +1252,133 @@ namespace AI_Powered_StockFlow.Controls
         }
 
 
+        private void LoadSalesHistory()
+        {
+            try
+            {
+                SaleRepository repository = new SaleRepository();
 
+                dgvSalesHistory.DataSource = repository.GetAll();
+
+                dgvSalesHistory.ClearSelection();
+                dgvSalesHistory.CurrentCell = null;
+            }
+            catch (System.Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+
+                MessageBox.Show(
+                    "Satış geçmişi yüklenemedi.\n\n" +
+                    "Veritabanı bağlantısını kontrol edip tekrar deneyin.",
+                    "StockFlow - Satış Geçmişi",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+        private void DgvSalesHistory_SelectionChanged(
+    object? sender,
+    System.EventArgs e)
+        {
+            selectedSaleId = 0;
+            selectedSaleDetails = new List<SaleDetail>();
+            dgvSaleDetails.DataSource = selectedSaleDetails;
+
+
+
+            if (dgvSalesHistory.SelectedRows.Count == 0 ||
+                dgvSalesHistory.SelectedRows[0].DataBoundItem
+                    is not Sale sale)
+            {
+                return;
+            }
+
+            selectedSaleId = sale.SaleID;
+            try
+            {
+                SaleRepository repository = new SaleRepository();
+
+                selectedSaleDetails =
+                    repository.GetDetailsBySaleId(selectedSaleId);
+                dgvSaleDetails.DataSource = selectedSaleDetails;
+
+                dgvSaleDetails.ClearSelection();
+                dgvSaleDetails.CurrentCell = null;
+            }
+            catch (System.Exception ex)
+            {
+                selectedSaleId = 0;
+                selectedSaleDetails.Clear();
+
+                System.Diagnostics.Debug.WriteLine(ex);
+
+                MessageBox.Show(
+                    "Seçilen satışın detayları yüklenemedi.\n\n" +
+                    "Veritabanı bağlantısını kontrol edip tekrar deneyin.",
+                    "StockFlow - Satış Detayları",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+        private void ApplySalesAppearance()
+        {
+            DataGridView[] tables =
+            {
+                dgvAvailableProducts,
+                dgvCart,
+                dgvSalesHistory,
+                dgvSaleDetails
+            };
+
+            foreach (DataGridView table in tables)
+            {
+                table.EnableHeadersVisualStyles = false;
+
+                table.ColumnHeadersDefaultCellStyle.BackColor =
+                    Color.FromArgb(248, 226, 233);
+
+                table.ColumnHeadersDefaultCellStyle.ForeColor =
+                    Color.FromArgb(65, 45, 55);
+
+                table.ColumnHeadersDefaultCellStyle.Font =
+                    new Font("Segoe UI", 10F, FontStyle.Bold);
+
+                table.ColumnHeadersDefaultCellStyle.WrapMode =
+                    DataGridViewTriState.True;
+
+                // Uzun sütun başlıklarının kesilmesini önle.
+                table.ColumnHeadersHeightSizeMode =
+                    DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+
+                table.DefaultCellStyle.BackColor = Color.White;
+
+                table.DefaultCellStyle.ForeColor =
+                    Color.FromArgb(65, 45, 55);
+
+                table.DefaultCellStyle.SelectionBackColor =
+                    Color.FromArgb(239, 200, 215);
+
+                table.DefaultCellStyle.SelectionForeColor =
+                    Color.FromArgb(65, 45, 55);
+
+                table.AlternatingRowsDefaultCellStyle.BackColor =
+                    Color.FromArgb(255, 247, 250);
+
+                table.CellBorderStyle =
+                    DataGridViewCellBorderStyle.SingleHorizontal;
+
+                table.GridColor = Color.FromArgb(235, 225, 230);
+                table.ScrollBars = ScrollBars.Both;
+            }
+
+            lblAvailableProducts.Font =
+                new Font("Segoe UI", 11F, FontStyle.Bold);
+
+            lblCart.Font =
+                new Font("Segoe UI", 11F, FontStyle.Bold);
+        }
 
         public SalesControl()
         {
@@ -1255,6 +1789,7 @@ namespace AI_Powered_StockFlow.Controls
             btnCompleteSale.Click += BtnCompleteSale_Click;
             Controls.Add(lblTitle);
             InitializeSalesLayout();
+            ApplySalesAppearance();
             LoadAvailableProducts();
 
 

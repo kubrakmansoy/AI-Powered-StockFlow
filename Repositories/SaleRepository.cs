@@ -143,15 +143,18 @@ namespace AI_Powered_StockFlow.Repositories
 
             const string query = """
                 SELECT
-                    SaleDetailID,
-                    SaleID,
-                    ProductID,
-                    Quantity,
-                    UnitPrice,
-                    LineTotal
-                FROM dbo.SaleDetails
-                WHERE SaleID = @SaleID
-                ORDER BY SaleDetailID;
+                    d.SaleDetailID,
+                    d.SaleID,
+                    d.ProductID,
+                    d.Quantity,
+                    d.UnitPrice,
+                    d.LineTotal,
+                    p.ProductName
+                FROM dbo.SaleDetails AS d
+                INNER JOIN dbo.Products AS p
+                    ON p.ProductID = d.ProductID
+                WHERE d.SaleID = @SaleID
+                ORDER BY d.SaleDetailID;
                 """;
 
             using SqlCommand command = new SqlCommand(query, connection);
@@ -168,6 +171,7 @@ namespace AI_Powered_StockFlow.Repositories
                     SaleDetailID = reader.GetInt32(0),
                     SaleID = reader.GetInt32(1),
                     ProductID = reader.GetInt32(2),
+                    ProductName = reader.GetString(6),
                     Quantity = reader.GetInt32(3),
                     UnitPrice = reader.GetDecimal(4),
                     LineTotal = reader.GetDecimal(5)
